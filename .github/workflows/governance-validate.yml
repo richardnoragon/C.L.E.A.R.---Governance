@@ -1,0 +1,37 @@
+name: Governance validation
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  governance-checks:
+    name: Governance structure
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Validate core governance documents and directories
+        run: |
+          for file in CHARTER.md SPEC.md GOVERNANCE.md; do
+            test -s "$file" || { echo "Missing or empty governance document: $file"; exit 1; }
+          done
+          for directory in roles templates lifecycle anti-patterns enforcement adoption review-cycles docs; do
+            test -d "$directory" || { echo "Missing governance directory: $directory"; exit 1; }
+          done
+
+      - name: Validate proposed standards when present
+        run: |
+          shopt -s nullglob
+          for file in standards/*.md; do
+            grep -q "Problem Statement" "$file" || { echo "Missing Problem Statement: $file"; exit 1; }
+            grep -q "Specification (Normative)" "$file" || { echo "Missing normative specification: $file"; exit 1; }
+          done
